@@ -1,5 +1,16 @@
 import css from "./SearchBox.module.css";
 
-export default function SearchBox() {
-  return <input className={css.input} type="text" placeholder="Search posts" />;
+interface SearchBoxProps {
+  onChange: (newQuery: string) => void;
+}
+
+export default function SearchBox({ onChange }: SearchBoxProps) {
+  return (
+    <input
+      className={css.input}
+      type="text"
+      placeholder="Search posts"
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
 }

@@ -2,10 +2,52 @@ import * as Yup from "yup";
 import { Field, Form, Formik, FormikHelpers, ErrorMessage } from "formik";
 
 import css from "./CreatePostForm.module.css";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { createPost } from "../../services/postService";
 
-export default function PostForm() {
+interface PostFormProps {
+  onClose: () => void;
+}
+
+interface FormValues {
+  title: string;
+  body: string;
+}
+
+const PostSchema = Yup.object().shape({
+  title: Yup.string()
+    .min(3, "Title must by 3 letters at least")
+    .max(50, "Title is too long")
+    .required("Title is required!"),
+  body: Yup.string().max(500, "Content is too long").required("Content is required"),
+});
+
+const initialFormValues: FormValues = {
+  title: "",
+  body: "",
+};
+
+export default function PostForm({ onClose }: PostFormProps) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: createPost,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["posts"],
+      });
+      alert("Post created successfully!");
+      onClose();
+    },
+  });
+
+  function handleSubmit(values: FormValues, actions: FormikHelpers<FormValues>) {
+    mutation.mutate(values);
+    if (mutation.isSuccess) actions.resetForm();
+  }
+
   return (
-    <Formik initialValues={} onSubmit={} validationSchema={}>
+    <Formik initialValues={initialFormValues} onSubmit={handleSubmit} validationSchema={PostSchema}>
       <Form className={css.form}>
         <div className={css.formGroup}>
           <label htmlFor="title">Title</label>
@@ -20,10 +62,10 @@ export default function PostForm() {
         </div>
 
         <div className={css.actions}>
-          <button type="button" className={css.cancelButton}>
+          <button type="button" className={css.cancelButton} onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className={css.submitButton} disabled={}>
+          <button type="submit" className={css.submitButton} disabled={mutation.isPending}>
             Create post
           </button>
         </div>
